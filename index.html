@@ -236,6 +236,21 @@ dialog.try::backdrop { background: rgba(20,18,16,.55); }
 .try .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--navy); }
 .try .note { font-size: 13px; color: var(--text-2); margin-top: 12px; }
 .try .btns { margin-top: 14px; }
+/* Галерея «Наши работы» */
+.gal .note { margin: -4px 16px 10px; font-size: 14px; color: var(--text-2); }
+.gal .chips { flex-wrap: wrap; overflow: visible; }
+.gphotos { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px; }
+@media (min-width: 560px) { .gphotos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.gphotos button { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); overflow: hidden; text-align: left; }
+.gphotos img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: var(--surface-2); }
+.gphotos span { display: block; padding: 8px 10px 10px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+dialog.ph { margin: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: rgba(20,18,16,.92); color: #fff; }
+dialog.ph::backdrop { background: rgba(20,18,16,.6); }
+.ph .in { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 8px 12px; }
+.ph img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100% - 48px); object-fit: contain; border-radius: 8px; background: #2A2622; }
+.ph p { margin: 10px 8px 0; font-size: 16px; font-weight: 600; text-align: center; color: #fff; }
+.ph .x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 26px; line-height: 1; }
+.ph .x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
@@ -257,6 +272,7 @@ dialog.try::backdrop { background: rgba(20,18,16,.55); }
 </div>
 <div class="bar" id="bar" hidden></div>
 <dialog class="try" id="try" aria-labelledby="try-title"></dialog>
+<dialog class="ph" id="ph" aria-labelledby="ph-cap"></dialog>
 
 <script>
 'use strict';
@@ -411,7 +427,11 @@ const SHAPE_SET = { tee: 'top', polo: 'top', sweat: 'top', hoodie: 'top', vest: 
   bag: 'bag', sack: 'sack', robe: 'robe', blanket: 'blanket', rect: 'service' };
 const LONG_SLEEVE = { sweat: true, hoodie: true };
 const SOURCES = { satu: 'Satu', ig: 'Instagram', '2gis': '2ГИС', qr: { ru: 'QR-код', kz: 'QR-код' }, wa: 'WhatsApp' };
-const WA_MAX = 8000;                 // длиннее — WhatsApp-ссылка ненадёжна → «Отправить файлом»
+/* Галерея «Наши работы»: данные подставляет tools/build.js из source/foto/galereya.md (список, категории, подписи — только там).
+ * { cats: [{ id, ru, kz }], items: [{ f, cat, ru, kz, w, h, t }] }: f — имя файлов foto/<f>-m.webp (миниатюра t×t) и foto/<f>.webp (w×h).
+ * Подписи и категории KZ — [ДЕМО: проверить носителем]. Без сборки (index.html напрямую) — null: раздела нет. */
+const GALLERY = /*GALLERY:START*/{"cats":[{"id":"fartuki","ru":"Фартуки и халаты","kz":"Алжапқыштар мен халаттар"},{"id":"kepki","ru":"Кепки и шапки","kz":"Кепкалар мен бас киімдер"},{"id":"odezhda","ru":"Жилеты, худи, свитшоты","kz":"Жилеттер, худи, свитшоттар"},{"id":"sumki","ru":"Сумки и мешки","kz":"Сумкалар мен қаптар"},{"id":"dom","ru":"Текстиль для дома","kz":"Үйге арналған тоқыма"}],"items":[{"f":"fartuk-belo-krasnyj","cat":"fartuki","ru":"Фартук-накидка с окантовкой","kz":"Жиектелген алжапқыш","w":676,"h":1200,"t":360},{"f":"lyudi-halat-kazybek","cat":"fartuki","ru":"Халат с вышитой монограммой","kz":"Монограмма кестеленген халат","w":676,"h":1200,"t":360},{"f":"kepka-mom-dad","cat":"kepki","ru":"Кепки MOM и DAD","kz":"MOM және DAD кепкалары","w":676,"h":1200,"t":360},{"f":"panama-nadpis","cat":"kepki","ru":"Панамы с вышитой надписью","kz":"Жазуы кестеленген панамалар","w":1020,"h":766,"t":360},{"f":"ubor-ornament","cat":"kepki","ru":"Головные уборы с орнаментом","kz":"Оюлы бас киімдер","w":574,"h":1020,"t":360},{"f":"svitshot-qazaqstan","cat":"odezhda","ru":"Свитшот «Qazaqstan»","kz":"«Qazaqstan» свитшоты","w":676,"h":1200,"t":360},{"f":"zhilet-emin","cat":"odezhda","ru":"Стёганый жилет с именем","kz":"Аты кестеленген сырма жилет","w":676,"h":1200,"t":360},{"f":"kurtka-belaya","cat":"odezhda","ru":"Белая куртка с нашивкой","kz":"Жапсырмасы бар ақ күртеше","w":676,"h":1200,"t":360},{"f":"lyudi-hudi-zheltoe-02","cat":"odezhda","ru":"Жёлтое худи","kz":"Сары худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-bordo-01","cat":"odezhda","ru":"Худи цвета бордо","kz":"Шие түсті худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-dvoe","cat":"odezhda","ru":"Худи: бордо и чёрное","kz":"Худи: шие түсті және қара","w":648,"h":864,"t":360},{"f":"lyudi-svitshot-belyj","cat":"odezhda","ru":"Белый свитшот","kz":"Ақ свитшот","w":900,"h":1200,"t":360},{"f":"sumka-devushka-iz-mua","cat":"sumki","ru":"Шопперы с надписью","kz":"Жазуы бар шопперлер","w":828,"h":1028,"t":360},{"f":"meshok-ded-moroz","cat":"sumki","ru":"Новогодние мешки","kz":"Жаңажылдық қаптар","w":574,"h":1020,"t":360},{"f":"podushka-ornament","cat":"dom","ru":"Наволочка с орнаментом","kz":"Оюлы жастық тысы","w":676,"h":1200,"t":360},{"f":"pled-krasnyj-01","cat":"dom","ru":"Флисовый плед","kz":"Флис плед","w":676,"h":1200,"t":360}]}/*GALLERY:END*/;
+const WA_MAX = 8000;                // длиннее — WhatsApp-ссылка ненадёжна → «Отправить файлом»
 const MAX_FILE = 10 * 1024 * 1024;   // примерка: файл до 10 МБ
 const MAX_SIDE = 1200;               // примерка: уменьшаем до 1200 px
 
@@ -428,6 +448,7 @@ const T = {
     howTitle: 'Как мы работаем',
     steps: [['Заявка', 'Собираете ТЗ здесь и отправляете в WhatsApp'], ['Согласование', 'Макет, размеры, место нанесения и тираж'],
       ['Счёт', 'Выставляем по согласованному ТЗ'], ['Запуск и отгрузка', 'После 100% предоплаты']],
+    works: 'Наши работы', worksNote: 'Нажмите на фото, чтобы увеличить', galAll: 'Все', galOpen: 'Увеличить: {c}', galClose: 'Закрыть',
     years: 'Более 6 лет', yearsText: 'вышиваем и шьём в Алматы',
     hours: 'Пн–Вс 10:00–19:00', wa: 'WhatsApp', call: 'Позвонить', gis: '2ГИС',
     demo: 'Демо-версия. Цены ориентировочные, точная цена — после согласования макета.',
@@ -481,6 +502,8 @@ const T = {
     howTitle: 'Біз қалай жұмыс істейміз',
     steps: [['Өтінім', 'ТЗ-ны осында жинап, WhatsApp-қа жібересіз'], ['Келісу', 'Макет, өлшемдер, салу орны және тираж'],
       ['Шот', 'Келісілген ТЗ бойынша шот шығарамыз'], ['Іске қосу және жөнелту', '100% алдын ала төлемнен кейін']],
+    // [ДЕМО: проверить носителем] — тексты галереи
+    works: 'Біздің жұмыстар', worksNote: 'Үлкейту үшін фотоны басыңыз', galAll: 'Барлығы', galOpen: 'Үлкейту: {c}', galClose: 'Жабу',
     years: 'Алты жылдан астам', yearsText: 'Алматыда кестелеп, тігеміз',
     hours: 'Дс–Жс 10:00–19:00', wa: 'WhatsApp', call: 'Қоңырау шалу', gis: '2ГИС',
     demo: 'Демо-нұсқа. Бағалар болжамды, нақты баға — макет келісілгеннен кейін.',
@@ -834,6 +857,7 @@ function renderHome() {
   h += '</div><div class="grid">' + DATA.items.filter(function (it) { return it.cat === catSel; }).map(tileHTML).join('') + '</div>';
   h += '<h2>' + esc(t('howTitle')) + '</h2><ol class="steps">' +
     t('steps').map(function (s) { return '<li><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></li>'; }).join('') + '</ol>';
+  h += galleryHTML();
   h += '<div class="years card"><b>' + esc(t('years')) + '</b>' + esc(t('yearsText')) + '</div>';   // [ДЕМО: подтвердить «Более 6 лет»]
   h += '<div class="contacts card"><p>' + esc(L(c.address)) + '</p><p class="muted">' + esc(L(c.contact)) + ' · <span class="num">' + esc(c.phoneText) +
     '</span> · ' + esc(t('hours')) + '</p><div class="links"><a href="https://instagram.com/' + c.instagram + '" target="_blank" rel="noopener">Instagram @' + c.instagram + '</a>' +
@@ -843,6 +867,54 @@ function renderHome() {
   h += '<p class="demo">' + esc(t('demo')) + '</p>';
   return h;
 }
+/* ════════════════════════════ ГАЛЕРЕЯ «НАШИ РАБОТЫ» ════════════════════════════
+ * Отдельный раздел: фото не связаны с позициями каталога, силуэты конструктора и примерки не меняются. */
+let galSel = 'all';
+let galOpenF = '';                   // открытое на весь экран фото (имя f)
+function galleryHTML() {
+  const g = GALLERY;
+  if (!g || !g.items || !g.items.length) return '';
+  if (galSel !== 'all' && !g.cats.some(function (c) { return c.id === galSel; })) galSel = 'all';
+  const chip = function (id, name, n) {
+    return '<button type="button" class="chip" data-act="gal" data-v="' + id + '" aria-pressed="' + (galSel === id) + '">' + esc(name) + ' · ' + n + '</button>';
+  };
+  let h = '<section class="gal" id="works"><h2>' + esc(t('works')) + '</h2><p class="note">' + esc(t('worksNote')) + '</p>' +
+    '<div class="chips" role="group" aria-label="' + esc(t('works')) + '">' + chip('all', t('galAll'), g.items.length);
+  g.cats.forEach(function (c) { h += chip(c.id, L(c), g.items.filter(function (it) { return it.cat === c.id; }).length); });
+  h += '</div><ul class="gphotos">' + g.items.filter(function (it) { return galSel === 'all' || it.cat === galSel; }).map(function (it) {
+    return '<li data-cat="' + it.cat + '"><button type="button" data-act="galOpen" data-v="' + esc(it.f) + '" aria-label="' + esc(t('galOpen', { c: L(it) })) + '">' +
+      '<img src="foto/' + esc(it.f) + '-m.webp" loading="lazy" decoding="async" width="' + it.t + '" height="' + it.t + '" alt="' + esc(L(it)) + '">' +
+      '<span aria-hidden="true">' + esc(L(it)) + '</span></button></li>';
+  }).join('') + '</ul></section>';
+  return h;
+}
+function renderPh() {
+  const it = GALLERY.items.filter(function (x) { return x.f === galOpenF; })[0];
+  if (!it) return;
+  document.getElementById('ph').innerHTML = '<button type="button" class="x" data-act="galClose" aria-label="' + esc(t('galClose')) + '">×</button>' +
+    '<div class="in"><img src="foto/' + esc(it.f) + '.webp" decoding="async" width="' + it.w + '" height="' + it.h + '" alt="' + esc(L(it)) + '">' +
+    '<p id="ph-cap">' + esc(L(it)) + '</p></div>';
+}
+function openPh(f) {
+  galOpenF = f;
+  renderPh();
+  const d = document.getElementById('ph');
+  d.dataset.last = f;
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+function closePh() {
+  const d = document.getElementById('ph');
+  if (d.close) d.close(); else d.removeAttribute('open');
+}
+document.getElementById('ph').addEventListener('click', function (e) {
+  // Нажатие на фон (вне фото, подписи и крестика) — закрыть
+  if (e.target === e.currentTarget || e.target.classList.contains('in')) closePh();
+});
+document.getElementById('ph').addEventListener('close', function () {
+  galOpenF = '';
+  const b = document.querySelector('[data-act="galOpen"][data-v="' + (document.getElementById('ph').dataset.last || '') + '"]');
+  if (b) b.focus();
+});
 /* ════════════════════════════ КОНСТРУКТОР ПОЗИЦИИ ════════════════════════════ */
 let cur = null;                      // собираемая позиция (только память); cur.edit — номер в корзине
 let curView = 'front';
@@ -1280,8 +1352,11 @@ function renderBar(r) {
 
 /* ════════════════════════════ СОБЫТИЯ ════════════════════════════ */
 const ACTS = {
-  lang: function (b) { setLang(b.dataset.v); render(true); },
+  lang: function (b) { setLang(b.dataset.v); render(true); if (galOpenF) renderPh(); },
   cat: function (b) { catSel = b.dataset.v; render(true); },
+  gal: function (b) { galSel = b.dataset.v; render(true); },
+  galOpen: function (b) { openPh(b.dataset.v); },
+  galClose: function () { closePh(); },
   color: function (b) { cur.color = b.dataset.v; render(true); },
   view: function (b) { curView = b.dataset.v; render(true); },
   place: function (b) {

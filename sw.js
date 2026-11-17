@@ -3,19 +3,21 @@
  *
  * Страница (index.html) — «сначала сеть с таймаутом»: сеть ответила за 3 с — свежая версия и обновление кэша;
  * сети нет — сохранённая копия. Manifest и иконки — «сначала кэш».
+ * Фото галереи (foto/*.webp) при установке не загружаются: кэшируются при первом показе, дальше — «сначала кэш».
  * Логотип из примерки сюда не попадает: он не загружается по сети и не кэшируется.
  *
- * CACHE_VERSION проставляет tools/build.js (хеш публичных файлов) в dist/sw.js — вручную не менять.
+ * CACHE_VERSION проставляет tools/build.js (хеш публичных файлов, включая фото) в dist/sw.js — вручную не менять.
  */
 'use strict';
 
-const CACHE_VERSION = '9813ed5519';
+const CACHE_VERSION = '2d17d98c15';
 const CACHE_PREFIX = 'molly-';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const PAGE = './';
 const PAGE_FILE = './index.html';
 const ASSETS = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const NET_TIMEOUT = 3000;
+const FOTO_RE = /\/foto\/[a-z0-9-]+\.webp$/;
 
 const scopeUrl = new URL(PAGE, self.location).href;
 const pageFileUrl = new URL(PAGE_FILE, self.location).href;
@@ -46,7 +48,7 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;   // wa.me, Instagram, 2ГИС — мимо service worker
   const path = url.origin + url.pathname;
   if (req.mode === 'navigate' || path === scopeUrl || path === pageFileUrl) event.respondWith(pageResponse(event, req));
-  else if (assetUrls.indexOf(path) !== -1) event.respondWith(assetResponse(req));
+  else if (assetUrls.indexOf(path) !== -1 || (path.indexOf(scopeUrl) === 0 && FOTO_RE.test(url.pathname))) event.respondWith(assetResponse(req));
 });
 
 // Ответ после перенаправления нельзя отдавать на переход по странице (Safari) — копируем без него
