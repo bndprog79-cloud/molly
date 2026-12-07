@@ -434,6 +434,13 @@ const PLACESETS = {
 const SHAPE_SET = { tee: 'top', polo: 'top', sweat: 'top', hoodie: 'top', vest: 'vest', cap: 'cap', hat: 'hat', apron: 'apron',
   bag: 'bag', sack: 'sack', robe: 'robe', blanket: 'blanket', rect: 'service' };
 const LONG_SLEEVE = { sweat: true, hoodie: true };
+/* Фото изделий (v4-пилот, пока только футболка; источник — Gemini, белое изделие, фон вырезан в tools/izdeliya.js).
+ * shape → файлы вида спереди/сзади и места нанесения в координатах фото 200×200 (вместо zone силуэта).
+ * Изделия без фото — силуэт, как раньше. */
+const PHOTOS = {
+  tee: { front: 'izdeliya/tee-front.webp', back: 'izdeliya/tee-back.webp',
+    zones: { chestL: [107, 50, 20, 20], chestC: [77, 48, 46, 40], back: [66, 52, 68, 72], sleeve: [154, 50, 16, 16] } }
+};
 const SOURCES = { satu: 'Satu', ig: 'Instagram', '2gis': '2ГИС', qr: { ru: 'QR-код', kz: 'QR-код' }, wa: 'WhatsApp' };
 /* Фото работ на экранах изделий: данные подставляет tools/build.js из source/foto/galereya.md (список, изделия, подписи — только там).
  * { items: [{ f, for, ru, kz, w, h, t }] }: f — имя файлов foto/<f>-m.webp (миниатюра t×t) и foto/<f>.webp (w×h); for — id изделий из DATA.items.
@@ -493,7 +500,7 @@ const T = {
     try: {
       title: 'Примерка логотипа', upload: 'Загрузить логотип', replace: 'Заменить файл', fmt: 'PNG, JPG, SVG или WebP, до 10 МБ',
       heic: 'Формат HEIC не подходит — сохраните как PNG или JPG', big: 'Файл больше 10 МБ — уменьшите его или пришлите в WhatsApp',
-      bad: 'Не удалось открыть файл — попробуйте PNG или JPG', bg: 'Убрать белый фон', scale: 'Размер', save: 'Сохранить макет',
+      bad: 'Не удалось открыть файл — попробуйте PNG или JPG', bg: 'Убрать фон', scale: 'Размер', save: 'Сохранить макет',
       done: 'Готово', close: 'Закрыть', place: 'Место',
       note: 'Примерка для наглядности. Точный размер и цвет ниток — при согласовании макета.',
       priv: 'Файл остаётся на вашем телефоне: никуда не отправляется и не сохраняется.',
@@ -552,7 +559,8 @@ const T = {
     try: {
       title: 'Логотипті өлшеп көру', upload: 'Логотипті жүктеу', replace: 'Файлды ауыстыру', fmt: 'PNG, JPG, SVG немесе WebP, 10 МБ дейін',
       heic: 'HEIC пішімі келмейді — PNG немесе JPG ретінде сақтаңыз', big: 'Файл 10 МБ-тан үлкен — кішірейтіңіз немесе WhatsApp-қа жіберіңіз',
-      bad: 'Файлды ашу мүмкін болмады — PNG немесе JPG қолданып көріңіз', bg: 'Ақ фонды алып тастау', scale: 'Өлшемі', save: 'Макетті сақтау',
+      bad: 'Файлды ашу мүмкін болмады — PNG немесе JPG қолданып көріңіз', bg: 'Фонды алып тастау', // [ДЕМО: проверить носителем]
+      scale: 'Өлшемі', save: 'Макетті сақтау',
       done: 'Дайын', close: 'Жабу', place: 'Орын',
       note: 'Өлшеп көру көрнекілік үшін. Нақты өлшем мен жіп түсі — макетті келіскенде.',
       priv: 'Файл телефоныңызда қалады: ешқайда жіберілмейді және сақталмайды.',
@@ -603,7 +611,8 @@ function isDark(hex) {
 // SVG силуэта с явными атрибутами (годится и для страницы, и для рисования в canvas при сохранении макета)
 function silSVG(shape, view, hex, opts) {
   opts = opts || {};
-  const parts = (SHAPES[shape][view] || SHAPES[shape].front);
+  const ph = photoHref(shape, view, hex);
+  const parts = ph ? [] : (SHAPES[shape][view] || SHAPES[shape].front);
   const dark = isDark(hex);
   const edge = dark ? 'rgba(0,0,0,.55)' : 'rgba(38,34,30,.5)';
   const inner = dark ? 'rgba(255,255,255,.4)' : 'rgba(38,34,30,.45)';
@@ -621,14 +630,114 @@ function silSVG(shape, view, hex, opts) {
       s += '<path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round" stroke-linecap="round"' + extra + '/>';
     }
   });
+  if (ph) s += '<image class="photo" href="' + ph + '" x="0" y="0" width="200" height="200"/>';
   const zc = dark ? '#FFF3D6' : '#A3461F';
   (opts.zones || []).forEach(function (z) {
     s += '<rect class="zone" x="' + z[0] + '" y="' + z[1] + '" width="' + z[2] + '" height="' + z[3] + '" rx="3" fill="rgba(255,255,255,.3)" stroke="' + zc +
       '" stroke-width="2" stroke-dasharray="5 4"/>';
   });
   if (opts.logo) s += opts.logo;
-  return '<svg class="sil"' + (opts.id ? ' id="' + opts.id + '"' : '') + ' xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"' +
+  return '<svg class="sil' + (ph ? ' ph' : '') + '"' + (opts.id ? ' id="' + opts.id + '"' : '') + ' xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"' +
     (opts.size ? ' width="' + opts.size + '" height="' + opts.size + '"' : '') + ' aria-hidden="true">' + s + '</svg>';
+}
+
+
+/* ─── Фото изделий: загрузка, перекраска, логотип «на ткани» ───
+ * Перекраска: цвет = выбранный цвет × (яркость фото / яркость ровной ткани); прозрачность — из фото (маска).
+ * Белый — исходное фото. У тёмных цветов складки усилены и добавлены мягкие блики, чтобы ткань не была плоской.
+ * Если фото не загрузилось или canvas нельзя прочитать (файл открыт без сервера) — силуэт. */
+const photoSt = {};                  // 'tee/front' → { img, w, shade: Float32Array (яркость / яркость ткани), ok }
+const photoCache = {};               // 'tee/front/#1F2F57' → data:-адрес перекрашенного фото
+function photoKey(shape, view) { return shape + '/' + (PHOTOS[shape][view] ? view : 'front'); }
+function photoHref(shape, view, hex) {
+  if (!PHOTOS[shape]) return '';
+  const k = photoKey(shape, view), st = photoSt[k];
+  if (!st || !st.ok) return '';
+  if (hex.toUpperCase() === '#FFFFFF') return st.img.src;
+  const ck = k + '/' + hex;
+  if (!photoCache[ck]) photoCache[ck] = photoCanvas(shape, view, hex).toDataURL('image/png');
+  return photoCache[ck];
+}
+function photoCanvas(shape, view, hex) {
+  const st = photoSt[photoKey(shape, view)];
+  const c = document.createElement('canvas');
+  c.width = st.w; c.height = st.w;
+  const x = c.getContext('2d');
+  x.drawImage(st.img, 0, 0, st.w, st.w);
+  if (hex.toUpperCase() === '#FFFFFF') return c;
+  const im = x.getImageData(0, 0, st.w, st.w), d = im.data, sh = st.shade;
+  const rgb = hex.replace('#', '').match(/../g).map(function (v) { return parseInt(v, 16); });
+  const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  const deep = 1 + 1.6 * Math.max(0, 0.45 - lum) / 0.45;      // тёмные цвета — складки заметнее
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+    if (!d[i + 3]) continue;
+    const s = sh[j], dv = (s - 1) * deep;
+    const hl = Math.max(0, dv) * 70;                            // блик
+    for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, rgb[k] * (1 + dv) + hl + (lum < 0.3 ? 14 * (1 + dv) : 0)));
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+function loadPhotos() {
+  Object.keys(PHOTOS).forEach(function (shape) {
+    ['front', 'back'].forEach(function (view) {
+      if (!PHOTOS[shape][view]) return;
+      const k = shape + '/' + view;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = function () {
+        try {
+          const w = img.naturalWidth;
+          const c = document.createElement('canvas'); c.width = w; c.height = w;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+          const d = x.getImageData(0, 0, w, w).data;
+          const L = new Float32Array(w * w), hist = new Uint32Array(256);
+          for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+            L[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (d[i + 3] > 200) hist[Math.round(L[j])]++;
+          }
+          // яркость ровной ткани — медиана по изделию
+          let tot = 0, acc = 0, ref = 240;
+          for (let v = 0; v < 256; v++) tot += hist[v];
+          for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= tot / 2) { ref = v; break; } }
+          for (let j = 0; j < L.length; j++) L[j] = Math.min(1.15, L[j] / ref);
+          photoSt[k] = { img: img, w: w, shade: L, ok: true };
+        } catch (e) { photoSt[k] = { ok: false }; return; }
+        render(true);
+        const t = document.getElementById('try');
+        if (t && t.open) document.getElementById('try-stage').innerHTML = trySVG();
+      };
+      img.src = PHOTOS[shape][view];
+    });
+  });
+}
+// Логотип «на ткани»: складки и тени фото слегка проступают сквозь логотип (r — место в координатах 200×200)
+const FABRIC = 0.45;
+function logoOnFabric(shape, view, r) {
+  if (!PHOTOS[shape]) return logo.out;
+  const st = photoSt[photoKey(shape, view)];
+  if (!st || !st.ok) return logo.out;
+  const k = st.w / 200;
+  const w = Math.max(1, Math.round(r[2] * k * 2)), h = Math.max(1, Math.round(r[3] * k * 2));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(logo.out, 0, 0, w, h);
+  try {
+    const im = x.getImageData(0, 0, w, h), d = im.data;
+    for (let py = 0; py < h; py++) {
+      const sy = Math.min(st.w - 1, Math.round((r[1] + (py + 0.5) / h * r[3]) * k));
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        if (!d[i + 3]) continue;
+        const sx = Math.min(st.w - 1, Math.round((r[0] + (px + 0.5) / w * r[2]) * k));
+        const s = st.shade[sy * st.w + sx];
+        const m = 1 + (Math.min(s, 1.05) - 1) * FABRIC * 2.2;    // тень темнее, свет — чуть светлее
+        d[i] = Math.min(255, d[i] * m); d[i + 1] = Math.min(255, d[i + 1] * m); d[i + 2] = Math.min(255, d[i + 2] * m);
+      }
+    }
+    x.putImageData(im, 0, 0);
+  } catch (e) { return logo.out; }
+  return c;
 }
 
 /* ════════════════════════════ ОБЩЕЕ ════════════════════════════ */
@@ -684,7 +793,7 @@ function ddmmyyyy(iso) { return iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' +
 /* ════════════════════════════ ПОЗИЦИИ И МЕСТА ════════════════════════════ */
 function placesOf(it) { return PLACESETS[SHAPE_SET[it.shape]] || []; }
 function placeOf(it, id) { return placesOf(it).find(function (p) { return p.id === id; }); }
-function zoneOf(it, p) { return (LONG_SLEEVE[it.shape] && p.zoneLong) || p.zone; }
+function zoneOf(it, p) { return (PHOTOS[it.shape] && PHOTOS[it.shape].zones[p.id]) || (LONG_SLEEVE[it.shape] && p.zoneLong) || p.zone; }
 function colorsOf(it) { return it.kind === 'service' ? [] : (it.colors || DATA.colors.map(function (c) { return c.id; })); }
 function defColor(it) { const cs = colorsOf(it); return cs.indexOf(it.color) >= 0 ? it.color : (cs[0] || null); }
 function hexOf(it, colorId) { return it.kind === 'service' ? '#FFFFFF' : (colorById[colorId] || colorById[defColor(it)]).hex; }
@@ -984,7 +1093,7 @@ function stageSVG() {
   const tp = logo && trySt.place && cur.places.indexOf(trySt.place) >= 0 ? placeOf(it, trySt.place) : null;
   if (tp && tp.view === curView) {
     const z = zoneOf(it, tp);
-    return silSVG(it.shape, curView, hexOf(it, cur.color), { zones: zones.filter(function (x) { return x !== z; }), logo: logoImage(z) });
+    return silSVG(it.shape, curView, hexOf(it, cur.color), { zones: zones.filter(function (x) { return x !== z; }), logo: logoImage(z, it.shape, curView) });
   }
   return silSVG(it.shape, curView, hexOf(it, cur.color), { zones: zones });
 }
@@ -1124,16 +1233,23 @@ function renderCart() {
 /* ════════════════════════════ ПРИМЕРКА ЛОГОТИПА ════════════════════════════
  * Файл читается только в память (canvas и data:-адрес) — ни сети, ни localStorage. После перезагрузки страницы его нет. */
 let logo = null;                     // { base: canvas, out: canvas, url: 'data:image/png…', jpg: bool }
-const trySt = { place: null, scale: 1, bg: false, msg: '' };
+const trySt = { place: null, scale: 1, bg: true, msg: '' };
 function logoRect(z) {
   const bw = z[2] * trySt.scale, bh = z[3] * trySt.scale;
   const ar = logo.out.width / logo.out.height;
   const w = Math.min(bw, bh * ar), h = w / ar;
   return [z[0] + (z[2] - w) / 2, z[1] + (z[3] - h) / 2, w, h];
 }
-function logoImage(z) {
+const fabricCache = {};
+function logoImage(z, shape, view) {
   const r = logoRect(z);
-  return '<image class="logo-img" href="' + logo.url + '" x="' + r[0].toFixed(2) + '" y="' + r[1].toFixed(2) + '" width="' + r[2].toFixed(2) +
+  let url = logo.url;
+  if (shape && PHOTOS[shape]) {
+    const fk = logo.url.length + '/' + logo.url.slice(-40) + '/' + photoKey(shape, view) + '/' + r.map(function (v) { return v.toFixed(1); }).join(',');
+    if (!fabricCache[fk]) { const c = logoOnFabric(shape, view, r); fabricCache[fk] = c === logo.out ? logo.url : c.toDataURL('image/png'); }
+    url = fabricCache[fk];
+  }
+  return '<image class="logo-img" href="' + url + '" x="' + r[0].toFixed(2) + '" y="' + r[1].toFixed(2) + '" width="' + r[2].toFixed(2) +
     '" height="' + r[3].toFixed(2) + '" preserveAspectRatio="xMidYMid meet"/>';
 }
 function tryPlace() {
@@ -1144,7 +1260,7 @@ function trySVG() {
   const it = byId[cur.id];
   const p = tryPlace();
   const z = zoneOf(it, p);
-  return silSVG(it.shape, p.view, hexOf(it, cur.color), logo ? { logo: logoImage(z), id: 'try-svg' } : { zones: [z], id: 'try-svg' });
+  return silSVG(it.shape, p.view, hexOf(it, cur.color), logo ? { logo: logoImage(z, it.shape, p.view), id: 'try-svg' } : { zones: [z], id: 'try-svg' });
 }
 function renderTry() {
   const it = byId[cur.id];
@@ -1199,18 +1315,64 @@ function processLogo() {
   if (trySt.bg) {
     try {
       const im = ctx.getImageData(0, 0, c.width, c.height);
-      const d = im.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const mn = Math.min(d[i], d[i + 1], d[i + 2]), mx = Math.max(d[i], d[i + 1], d[i + 2]);
-        if (mx - mn > 40) continue;                       // цветное — не трогаем
-        if (mn >= 235) d[i + 3] = 0;                      // почти белое — прозрачное
-        else if (mn >= 205) d[i + 3] = Math.round(d[i + 3] * (235 - mn) / 30);   // мягкий край
-      }
+      removeBg(im);
       ctx.putImageData(im, 0, 0);
     } catch (e) { /* картинку нельзя прочитать — оставляем как есть */ }
   }
   logo.out = c;
   logo.url = c.toDataURL('image/png');
+}
+/* «Убрать фон»: цвет фона — по углам картинки (самый частый из четырёх, не только белый); заливка от краёв внутрь
+ * с допуском — убирается только фон, соединённый с краем, внутренние области того же цвета остаются;
+ * край — плавная прозрачность, цвет краевых пикселей очищен от примеси фона (без серой/светлой каймы).
+ * Углы уже прозрачные — ничего не делаем. */
+const BG_TOL = 28, BG_SOFT = 70;      // разница с цветом фона (max по каналам): до BG_TOL — фон, до BG_SOFT — мягкий край
+function removeBg(im) {
+  const W = im.width, H = im.height, d = im.data, N = W * H;
+  const corners = [0, W - 1, (H - 1) * W, N - 1];
+  if (corners.some(function (i) { return d[i * 4 + 3] < 250; })) return false;
+  const diff = function (i, j) { return Math.max(Math.abs(d[i * 4] - d[j * 4]), Math.abs(d[i * 4 + 1] - d[j * 4 + 1]), Math.abs(d[i * 4 + 2] - d[j * 4 + 2])); };
+  let ref = corners[0], best = -1;
+  corners.forEach(function (a) {
+    const n = corners.filter(function (b) { return diff(a, b) <= BG_TOL; }).length;
+    if (n > best) { best = n; ref = a; }
+  });
+  const br = d[ref * 4], bgc = d[ref * 4 + 1], bb = d[ref * 4 + 2];
+  const dist = new Uint8Array(N);
+  for (let i = 0, q = 0; i < N; i++, q += 4) {
+    let a = d[q] - br, b = d[q + 1] - bgc, c = d[q + 2] - bb;
+    if (a < 0) a = -a;
+    if (b < 0) b = -b;
+    if (c < 0) c = -c;
+    dist[i] = a > b ? (a > c ? a : c) : (b > c ? b : c);
+  }
+  // заливка от краёв: 1 — фон, 2 — мягкий край (соединён с фоном)
+  const st = new Int32Array(N), mark = new Uint8Array(N);
+  let sp = 0;
+  const push = function (i) { if (!mark[i] && dist[i] <= BG_TOL) { mark[i] = 1; st[sp++] = i; } };
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (sp) {
+    const i = st[--sp], x = i % W;
+    let j;
+    if (x > 0 && !mark[j = i - 1] && dist[j] <= BG_TOL) { mark[j] = 1; st[sp++] = j; }
+    if (x < W - 1 && !mark[j = i + 1] && dist[j] <= BG_TOL) { mark[j] = 1; st[sp++] = j; }
+    if (i >= W && !mark[j = i - W] && dist[j] <= BG_TOL) { mark[j] = 1; st[sp++] = j; }
+    if (i < N - W && !mark[j = i + W] && dist[j] <= BG_TOL) { mark[j] = 1; st[sp++] = j; }
+  }
+  for (let i = 0, x = 0; i < N; i++, x = x === W - 1 ? 0 : x + 1) {
+    if (mark[i] === 1) { d[i * 4 + 3] = 0; continue; }
+    const near = (x > 0 && mark[i - 1] === 1) || (x < W - 1 && mark[i + 1] === 1) || (i >= W && mark[i - W] === 1) || (i < N - W && mark[i + W] === 1);
+    if (!near || dist[i] >= BG_SOFT) continue;
+    const a = (dist[i] - BG_TOL) / (BG_SOFT - BG_TOL);
+    if (a <= 0.02) { d[i * 4 + 3] = 0; continue; }
+    // убрать примесь фона из цвета края: C = a·F + (1−a)·B → F = (C − (1−a)·B) / a
+    d[i * 4] = Math.max(0, Math.min(255, (d[i * 4] - (1 - a) * br) / a));
+    d[i * 4 + 1] = Math.max(0, Math.min(255, (d[i * 4 + 1] - (1 - a) * bgc) / a));
+    d[i * 4 + 2] = Math.max(0, Math.min(255, (d[i * 4 + 2] - (1 - a) * bb) / a));
+    d[i * 4 + 3] = Math.round(d[i * 4 + 3] * a);
+  }
+  return true;
 }
 function onLogoFile(file) {
   const name = (file.name || '').toLowerCase();
@@ -1231,7 +1393,7 @@ function onLogoFile(file) {
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
     logo = { base: c, jpg: /jpeg/.test(type) || /\.jpe?g$/.test(name) };
-    trySt.bg = logo.jpg;                                  // для JPG белый фон убираем сразу
+    trySt.bg = true;                                      // фон убираем сразу (галочкой можно вернуть исходник)
     processLogo();
     tried = true;
     renderTry();
@@ -1257,12 +1419,22 @@ async function saveMockup() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#F4EEE2'; ctx.fillRect(0, 0, 1080, 1350);
   ctx.fillStyle = '#FFFCF6'; ctx.fillRect(60, 60, 960, 960);
-  const svg = silSVG(it.shape, p.view, hexOf(it, cur.color), { zones: logo ? [] : [z], size: 880 });
-  const u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  try { ctx.drawImage(await loadImg(u), 100, 100, 880, 880); } finally { URL.revokeObjectURL(u); }
+  const hex = hexOf(it, cur.color);
+  if (photoHref(it.shape, p.view, hex)) {      // фото изделия: рисуем прямо, рамка места — только без логотипа
+    ctx.drawImage(photoCanvas(it.shape, p.view, hex), 100, 100, 880, 880);
+    if (!logo) {
+      const s0 = 880 / 200;
+      ctx.setLineDash([22, 18]); ctx.lineWidth = 8; ctx.strokeStyle = isDark(hex) ? '#FFF3D6' : '#A3461F';
+      ctx.strokeRect(100 + z[0] * s0, 100 + z[1] * s0, z[2] * s0, z[3] * s0); ctx.setLineDash([]);
+    }
+  } else {
+    const svg = silSVG(it.shape, p.view, hex, { zones: logo ? [] : [z], size: 880 });
+    const u = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try { ctx.drawImage(await loadImg(u), 100, 100, 880, 880); } finally { URL.revokeObjectURL(u); }
+  }
   if (logo) {
     const r = logoRect(z), k = 880 / 200;
-    ctx.drawImage(logo.out, 100 + r[0] * k, 100 + r[1] * k, r[2] * k, r[3] * k);
+    ctx.drawImage(logoOnFabric(it.shape, p.view, r), 100 + r[0] * k, 100 + r[1] * k, r[2] * k, r[3] * k);
   }
   try { await document.fonts.load('700 52px Head'); } catch (e) { /* без шрифта — системный */ }
   const fit = function (text, font, size, max) {
@@ -1504,6 +1676,7 @@ window.addEventListener('hashchange', function () { render(); });
 setLang(storeGet(KEY_LANG) || DATA.langDefault);
 if (typeof loadCart === 'function') loadCart();
 render();
+loadPhotos();
 setInterval(renderStatus, 60000);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* без офлайна */ }); });
