@@ -236,21 +236,29 @@ dialog.try::backdrop { background: rgba(20,18,16,.55); }
 .try .row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--navy); }
 .try .note { font-size: 13px; color: var(--text-2); margin-top: 12px; }
 .try .btns { margin-top: 14px; }
-/* Галерея «Наши работы» */
-.gal .note { margin: -4px 16px 10px; font-size: 14px; color: var(--text-2); }
-.gal .chips { flex-wrap: wrap; overflow: visible; }
-.gphotos { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 16px; }
-@media (min-width: 560px) { .gphotos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.gphotos button { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); overflow: hidden; text-align: left; }
-.gphotos img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; background: var(--surface-2); }
-.gphotos span { display: block; padding: 8px 10px 10px; font-size: 14px; font-weight: 600; line-height: 1.25; }
+/* Фото работ на экране изделия: лента (листается пальцем) + просмотр на весь экран */
+.works { margin: 12px 0 0; }
+.works p { padding: 0 16px; font-size: 13px; color: var(--text-2); }
+.wstrip { list-style: none; margin: 6px 0 0; padding: 0 16px 4px; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.wstrip::-webkit-scrollbar { display: none; }
+.wstrip li { flex: none; scroll-snap-align: start; }
+.wstrip button { display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+.wstrip img { display: block; width: 128px; height: 128px; object-fit: cover; }
+.stage .swl { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); text-align: left; }
+.stage .swl b { display: block; font-size: 15px; }
+.stage .sw { justify-content: flex-start; }
 dialog.ph { margin: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: rgba(20,18,16,.92); color: #fff; }
 dialog.ph::backdrop { background: rgba(20,18,16,.6); }
 .ph .in { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 8px 12px; }
 .ph img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100% - 48px); object-fit: contain; border-radius: 8px; background: #2A2622; }
 .ph p { margin: 10px 8px 0; font-size: 16px; font-weight: 600; text-align: center; color: #fff; }
 .ph .x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 26px; line-height: 1; }
-.ph .x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ph .x:focus-visible, .ph .nav:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ph .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 26px; line-height: 1; }
+.ph .nav.prev { left: 8px; }
+.ph .nav.next { right: 8px; }
+.ph .cnt { position: absolute; top: 18px; left: 16px; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.8); }
+.try .tip { font-size: 13px; color: var(--text-2); margin-top: 6px; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
@@ -427,10 +435,10 @@ const SHAPE_SET = { tee: 'top', polo: 'top', sweat: 'top', hoodie: 'top', vest: 
   bag: 'bag', sack: 'sack', robe: 'robe', blanket: 'blanket', rect: 'service' };
 const LONG_SLEEVE = { sweat: true, hoodie: true };
 const SOURCES = { satu: 'Satu', ig: 'Instagram', '2gis': '2ГИС', qr: { ru: 'QR-код', kz: 'QR-код' }, wa: 'WhatsApp' };
-/* Галерея «Наши работы»: данные подставляет tools/build.js из source/foto/galereya.md (список, категории, подписи — только там).
- * { cats: [{ id, ru, kz }], items: [{ f, cat, ru, kz, w, h, t }] }: f — имя файлов foto/<f>-m.webp (миниатюра t×t) и foto/<f>.webp (w×h).
- * Подписи и категории KZ — [ДЕМО: проверить носителем]. Без сборки (index.html напрямую) — null: раздела нет. */
-const GALLERY = /*GALLERY:START*/{"cats":[{"id":"fartuki","ru":"Фартуки и халаты","kz":"Алжапқыштар мен халаттар"},{"id":"kepki","ru":"Кепки и шапки","kz":"Кепкалар мен бас киімдер"},{"id":"odezhda","ru":"Жилеты, худи, свитшоты","kz":"Жилеттер, худи, свитшоттар"},{"id":"sumki","ru":"Сумки и мешки","kz":"Сумкалар мен қаптар"},{"id":"dom","ru":"Текстиль для дома","kz":"Үйге арналған тоқыма"}],"items":[{"f":"fartuk-belo-krasnyj","cat":"fartuki","ru":"Фартук-накидка с окантовкой","kz":"Жиектелген алжапқыш","w":676,"h":1200,"t":360},{"f":"lyudi-halat-kazybek","cat":"fartuki","ru":"Халат с вышитой монограммой","kz":"Монограмма кестеленген халат","w":676,"h":1200,"t":360},{"f":"kepka-mom-dad","cat":"kepki","ru":"Кепки MOM и DAD","kz":"MOM және DAD кепкалары","w":676,"h":1200,"t":360},{"f":"panama-nadpis","cat":"kepki","ru":"Панамы с вышитой надписью","kz":"Жазуы кестеленген панамалар","w":1020,"h":766,"t":360},{"f":"ubor-ornament","cat":"kepki","ru":"Головные уборы с орнаментом","kz":"Оюлы бас киімдер","w":574,"h":1020,"t":360},{"f":"svitshot-qazaqstan","cat":"odezhda","ru":"Свитшот «Qazaqstan»","kz":"«Qazaqstan» свитшоты","w":676,"h":1200,"t":360},{"f":"zhilet-emin","cat":"odezhda","ru":"Стёганый жилет с именем","kz":"Аты кестеленген сырма жилет","w":676,"h":1200,"t":360},{"f":"kurtka-belaya","cat":"odezhda","ru":"Белая куртка с нашивкой","kz":"Жапсырмасы бар ақ күртеше","w":676,"h":1200,"t":360},{"f":"lyudi-hudi-zheltoe-02","cat":"odezhda","ru":"Жёлтое худи","kz":"Сары худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-bordo-01","cat":"odezhda","ru":"Худи цвета бордо","kz":"Шие түсті худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-dvoe","cat":"odezhda","ru":"Худи: бордо и чёрное","kz":"Худи: шие түсті және қара","w":648,"h":864,"t":360},{"f":"lyudi-svitshot-belyj","cat":"odezhda","ru":"Белый свитшот","kz":"Ақ свитшот","w":900,"h":1200,"t":360},{"f":"sumka-devushka-iz-mua","cat":"sumki","ru":"Шопперы с надписью","kz":"Жазуы бар шопперлер","w":828,"h":1028,"t":360},{"f":"meshok-ded-moroz","cat":"sumki","ru":"Новогодние мешки","kz":"Жаңажылдық қаптар","w":574,"h":1020,"t":360},{"f":"podushka-ornament","cat":"dom","ru":"Наволочка с орнаментом","kz":"Оюлы жастық тысы","w":676,"h":1200,"t":360},{"f":"pled-krasnyj-01","cat":"dom","ru":"Флисовый плед","kz":"Флис плед","w":676,"h":1200,"t":360}]}/*GALLERY:END*/;
+/* Фото работ на экранах изделий: данные подставляет tools/build.js из source/foto/galereya.md (список, изделия, подписи — только там).
+ * { items: [{ f, for, ru, kz, w, h, t }] }: f — имя файлов foto/<f>-m.webp (миниатюра t×t) и foto/<f>.webp (w×h); for — id изделий из DATA.items.
+ * Подписи KZ — [ДЕМО: проверить носителем]. Без сборки (index.html напрямую) — null: ленты нет. */
+const GALLERY = /*GALLERY:START*/{"items":[{"f":"kepka-mom-dad","for":["cap"],"ru":"Кепки MOM и DAD","kz":"MOM және DAD кепкалары","w":676,"h":1200,"t":360},{"f":"panama-nadpis","for":["cap"],"ru":"Панамы с вышитой надписью","kz":"Жазуы кестеленген панамалар","w":1020,"h":766,"t":360},{"f":"kepka-champik","for":["cap"],"ru":"Кепки двух цветов с вышитым логотипом","kz":"Логотипі кестеленген екі түсті кепкалар","w":676,"h":1200,"t":360},{"f":"kepka-chefs-street-food","for":["cap"],"ru":"Чёрные кепки с цветной вышивкой","kz":"Түрлі түсті кестесі бар қара кепкалар","w":1020,"h":574,"t":360},{"f":"kepka-metrotile","for":["cap"],"ru":"Зелёные кепки с логотипом компании","kz":"Компания логотипі бар жасыл кепкалар","w":574,"h":1020,"t":360},{"f":"kepka-shu","for":["cap"],"ru":"Тёмно-зелёные кепки с логотипом","kz":"Логотипі бар қою жасыл кепкалар","w":676,"h":1200,"t":360},{"f":"kepka-sinyaya-logo","for":["cap"],"ru":"Синие кепки с цветным логотипом","kz":"Түрлі түсті логотипі бар көк кепкалар","w":486,"h":864,"t":360},{"f":"fartuk-belo-krasnyj","for":["apron-logo","apron-custom","apron-sew"],"ru":"Фартук-накидка с окантовкой","kz":"Жиектелген алжапқыш","w":676,"h":1200,"t":360},{"f":"fartuk-sakura","for":["apron-logo","apron-custom","apron-sew"],"ru":"Бирюзовый фартук для кофейни","kz":"Кофеханаға арналған көгілдір алжапқыш","w":900,"h":1200,"t":360},{"f":"fartuk-mirissima","for":["apron-logo","apron-custom","apron-sew"],"ru":"Фартук с контрастным поясом и карманами","kz":"Контрастты белбеуі мен қалталары бар алжапқыш","w":600,"h":800,"t":360},{"f":"fartuk-chocodel","for":["apron-logo","apron-custom","apron-sew"],"ru":"Двухцветный фартук с карманами","kz":"Қалталары бар екі түсті алжапқыш","w":676,"h":1200,"t":360},{"f":"fartuk-targap-koje","for":["apron-logo","apron-custom","apron-sew"],"ru":"Двухцветный фартук с золотой вышивкой","kz":"Алтын түсті кестесі бар екі түсті алжапқыш","w":600,"h":800,"t":360},{"f":"fartuk-sultan","for":["apron-logo","apron-custom","apron-sew"],"ru":"Чёрные фартуки с золотой вышивкой","kz":"Алтын түсті кестесі бар қара алжапқыштар","w":900,"h":1200,"t":360},{"f":"fartuk-rozovyj","for":["apron-logo","apron-custom","apron-sew"],"ru":"Фартуки с розовыми косынками","kz":"Қызғылт орамалы бар алжапқыштар","w":828,"h":858,"t":360},{"f":"fartuk-murager","for":["apron-logo","apron-custom","apron-sew"],"ru":"Фартук-накидка с логотипом","kz":"Логотипі бар жамылғы алжапқыш","w":676,"h":1200,"t":360},{"f":"fartuk-detskij-ris","for":["apron-logo","apron-custom","apron-sew"],"ru":"Красный фартук с цветным рисунком","kz":"Түрлі түсті суреті бар қызыл алжапқыш","w":600,"h":800,"t":360},{"f":"fartuk-qabyrga","for":["apron-logo","apron-custom","apron-sew"],"ru":"Чёрный фартук с оранжевой вышивкой","kz":"Қызғылт сары кестесі бар қара алжапқыш","w":900,"h":1200,"t":360},{"f":"fartuk-ne-sogreshi","for":["apron-logo","apron-custom","apron-sew"],"ru":"Чёрный фартук с фиолетовыми завязками","kz":"Күлгін бауы бар қара алжапқыш","w":960,"h":1200,"t":360},{"f":"fartuk-chernyj","for":["apron-logo","apron-custom","apron-sew"],"ru":"Чёрный фартук с логотипом на груди","kz":"Кеудесінде логотипі бар қара алжапқыш","w":900,"h":1200,"t":360},{"f":"lyudi-fartuk-madliani","for":["apron-logo","apron-custom","apron-sew"],"ru":"Чёрные фартуки с логотипом","kz":"Логотипі бар қара алжапқыштар","w":900,"h":1200,"t":360},{"f":"lyudi-fartuk-bezhevyj","for":["apron-logo","apron-custom","apron-sew"],"ru":"Бежевый фартук с вышивкой","kz":"Кестелі ақшыл алжапқыш","w":676,"h":1200,"t":360},{"f":"lyudi-halat-kazybek","for":["robe-terry","robe-waffle"],"ru":"Халат с вышитой монограммой","kz":"Монограмма кестеленген халат","w":676,"h":1200,"t":360},{"f":"halat-belyj","for":["robe-terry","robe-waffle"],"ru":"Белый халат с вышитым логотипом","kz":"Логотипі кестеленген ақ халат","w":676,"h":1200,"t":360},{"f":"halat-kutim","for":["robe-terry","robe-waffle"],"ru":"Вышивка на махровом халате","kz":"Түкті халаттағы кесте","w":676,"h":1200,"t":360},{"f":"svitshot-qazaqstan","for":["sweat-print"],"ru":"Свитшот «Qazaqstan»","kz":"«Qazaqstan» свитшоты","w":676,"h":1200,"t":360},{"f":"lyudi-svitshot-belyj","for":["sweat-print"],"ru":"Белый свитшот","kz":"Ақ свитшот","w":900,"h":1200,"t":360},{"f":"lyudi-svitshot-bezhevyj","for":["sweat-print"],"ru":"Молочный свитшот с вышивкой","kz":"Кестесі бар сүт түсті свитшот","w":766,"h":1020,"t":360},{"f":"lyudi-hudi-zheltoe-02","for":["hoodie-print","oversize"],"ru":"Жёлтое худи","kz":"Сары худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-zheltoe-01","for":["hoodie-print","oversize"],"ru":"Жёлтое худи оверсайз","kz":"Сары оверсайз худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-bordo-01","for":["hoodie-print","oversize"],"ru":"Худи цвета бордо","kz":"Шие түсті худи","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-bordo-02","for":["hoodie-print","oversize"],"ru":"Худи цвета бордо крупным планом","kz":"Шие түсті худи, жақыннан","w":900,"h":1200,"t":360},{"f":"lyudi-hudi-dvoe","for":["hoodie-print","oversize"],"ru":"Худи: бордо и чёрное","kz":"Худи: шие түсті және қара","w":648,"h":864,"t":360},{"f":"zhilet-emin","for":["vest"],"ru":"Стёганый жилет с именем","kz":"Аты кестеленген сырма жилет","w":676,"h":1200,"t":360},{"f":"zhilet-uteplennyj","for":["vest"],"ru":"Утеплённые жилеты с логотипом","kz":"Логотипі бар жылы жилеттер","w":676,"h":1200,"t":360},{"f":"zhilet-mir-sumok","for":["vest"],"ru":"Жилеты цвета бордо с вышивкой","kz":"Кестесі бар шие түсті жилеттер","w":676,"h":1200,"t":360},{"f":"zhilet-kite-travel","for":["vest"],"ru":"Синий жилет с логотипом","kz":"Логотипі бар көк жилет","w":900,"h":1200,"t":360},{"f":"zhilet-turan","for":["vest"],"ru":"Белый жилет с логотипом","kz":"Логотипі бар ақ жилет","w":900,"h":1200,"t":360},{"f":"forma-zhilety-serye","for":["vest"],"ru":"Форменные жилеты для персонала","kz":"Қызметкерлерге арналған форма жилеттері","w":1200,"h":676,"t":360},{"f":"zhilet-signalnyj","for":["vest"],"ru":"Сигнальный жилет с логотипом","kz":"Логотипі бар сигнал жилеті","w":676,"h":1200,"t":360},{"f":"sumka-devushka-iz-mua","for":["shopper"],"ru":"Шопперы с надписью","kz":"Жазуы бар шопперлер","w":828,"h":1028,"t":360},{"f":"sumka-miami-sunrise","for":["shopper"],"ru":"Шоппер с цветной вышивкой","kz":"Түрлі түсті кестесі бар шоппер","w":676,"h":1200,"t":360},{"f":"sumka-aqyldy-bala","for":["shopper"],"ru":"Синий шоппер с логотипом","kz":"Логотипі бар көк шоппер","w":676,"h":1200,"t":360},{"f":"sumka-chernaya-01","for":["shopper"],"ru":"Чёрные шопперы с вышивкой","kz":"Кестесі бар қара шопперлер","w":676,"h":1200,"t":360},{"f":"sumka-chernaya-02","for":["shopper"],"ru":"Чёрный шоппер с вышивкой","kz":"Кестесі бар қара шоппер","w":676,"h":1200,"t":360},{"f":"meshok-reggio","for":["pouch"],"ru":"Жёлтый мешочек с логотипом","kz":"Логотипі бар сары қапшық","w":676,"h":1200,"t":360},{"f":"meshok-ded-moroz","for":["ny-sack"],"ru":"Новогодние мешки","kz":"Жаңажылдық қаптар","w":574,"h":1020,"t":360},{"f":"pled-krasnyj-01","for":["blanket"],"ru":"Флисовый плед","kz":"Флис плед","w":676,"h":1200,"t":360},{"f":"pled-krasnyj-02","for":["blanket"],"ru":"Красный флисовый плед","kz":"Қызыл флис плед","w":676,"h":1200,"t":360},{"f":"podushka-ornament","for":["emb"],"ru":"Наволочка с орнаментом","kz":"Оюлы жастық тысы","w":676,"h":1200,"t":360},{"f":"ubor-ornament","for":["emb"],"ru":"Головные уборы с орнаментом","kz":"Оюлы бас киімдер","w":574,"h":1020,"t":360},{"f":"podushka-luma","for":["emb"],"ru":"Подушки с вышитым логотипом","kz":"Логотипі кестеленген жастықтар","w":900,"h":1200,"t":360},{"f":"chehol-pribory-may","for":["emb"],"ru":"Чехлы для приборов с вышивкой","kz":"Кестесі бар асхана құралдарының қаптары","w":338,"h":600,"t":360},{"f":"kurtka-specovka","for":["emb"],"ru":"Вышивка на спецовке","kz":"Арнайы киімдегі кесте","w":900,"h":1200,"t":360},{"f":"kurtka-belaya","for":["applique"],"ru":"Белая куртка с нашивкой","kz":"Жапсырмасы бар ақ күртеше","w":676,"h":1200,"t":360}]}/*GALLERY:END*/;
 const WA_MAX = 8000;                // длиннее — WhatsApp-ссылка ненадёжна → «Отправить файлом»
 const MAX_FILE = 10 * 1024 * 1024;   // примерка: файл до 10 МБ
 const MAX_SIDE = 1200;               // примерка: уменьшаем до 1200 px
@@ -448,7 +456,8 @@ const T = {
     howTitle: 'Как мы работаем',
     steps: [['Заявка', 'Собираете ТЗ здесь и отправляете в WhatsApp'], ['Согласование', 'Макет, размеры, место нанесения и тираж'],
       ['Счёт', 'Выставляем по согласованному ТЗ'], ['Запуск и отгрузка', 'После 100% предоплаты']],
-    works: 'Наши работы', worksNote: 'Нажмите на фото, чтобы увеличить', galAll: 'Все', galOpen: 'Увеличить: {c}', galClose: 'Закрыть',
+    works: 'Наши работы', worksNote: 'Наши работы · {n} фото — листайте, нажмите, чтобы увеличить', galOpen: 'Увеличить: {c}', galClose: 'Закрыть',
+    galPrev: 'Предыдущее фото', galNext: 'Следующее фото',
     years: 'Более 6 лет', yearsText: 'вышиваем и шьём в Алматы',
     hours: 'Пн–Вс 10:00–19:00', wa: 'WhatsApp', call: 'Позвонить', gis: '2ГИС',
     demo: 'Демо-версия. Цены ориентировочные, точная цена — после согласования макета.',
@@ -464,7 +473,7 @@ const T = {
     forP: 'за {p}', places1: 'место', places2: 'места', places5: 'мест', forOne: 'за 1 шт',
     disc: '− {p}% за тираж от {m} шт', digit: '+ {n} ₸ оцифровка макета (разово)',
     needQty: 'Укажите размеры или количество',
-    add: 'Добавить в заказ', save: 'Сохранить изменения', remove: 'Удалить из заказа', tryOn: 'Примерить логотип',
+    add: 'Добавить в заказ', save: 'Сохранить изменения', remove: 'Удалить из заказа', tryOn: 'Примерить свой логотип',
     cartTitle: 'Ваш заказ', edit: 'Изменить', del: 'Удалить', addMore: '+ Добавить изделие',
     emptyText: 'Здесь появятся изделия, которые вы соберёте.', toCatalog: 'Выбрать изделие',
     total: 'Ориентировочно всего', askN: '+ {n} поз. — цена по запросу', runAll: 'Тираж всего: {n} шт',
@@ -477,7 +486,7 @@ const T = {
       hello: 'Здравствуйте! Заявка с сайта MOLLY.', name: 'Имя', company: 'Компания', color: 'Цвет', places: 'Места',
       noPlaces: 'без нанесения', placeLater: 'место уточню', sizes: 'Размеры', qty: 'Количество', price: 'Ориентир',
       askPrice: 'цена — уточнить', runAll: 'Тираж всего', date: 'К какой дате', datePay: 'оплата и макет — до {p}',
-      dateTight: 'срок сжатый', logo: 'Логотип/макет пришлю в этот чат.', tried: 'Макет примерки пришлю картинкой.',
+      dateTight: 'срок сжатый', logo: 'Логотип/макет пришлю в этот чат.', tried: 'Макет и логотип пришлю следующим сообщением.',
       prepay: 'Запуск после 100% предоплаты, точная цена — после макета.', total: 'Ориентировочная сумма',
       comment: 'Комментарий', source: 'Источник', short: 'Здравствуйте! Заявку с сайта MOLLY отправляю файлом.'
     },
@@ -488,6 +497,9 @@ const T = {
       done: 'Готово', close: 'Закрыть', place: 'Место',
       note: 'Примерка для наглядности. Точный размер и цвет ниток — при согласовании макета.',
       priv: 'Файл остаётся на вашем телефоне: никуда не отправляется и не сохраняется.',
+      share: 'Поделиться макетом',
+      hintSrc: 'Для вышивки пришлите исходный файл логотипа (AI, PDF, CDR или крупный PNG) в WhatsApp',
+      hintRights: 'Загружая логотип, вы подтверждаете право его использовать',
       caption: 'Макет примерный · MOLLY', file: 'molly-maket.png'
     }
   },
@@ -503,7 +515,8 @@ const T = {
     steps: [['Өтінім', 'ТЗ-ны осында жинап, WhatsApp-қа жібересіз'], ['Келісу', 'Макет, өлшемдер, салу орны және тираж'],
       ['Шот', 'Келісілген ТЗ бойынша шот шығарамыз'], ['Іске қосу және жөнелту', '100% алдын ала төлемнен кейін']],
     // [ДЕМО: проверить носителем] — тексты галереи
-    works: 'Біздің жұмыстар', worksNote: 'Үлкейту үшін фотоны басыңыз', galAll: 'Барлығы', galOpen: 'Үлкейту: {c}', galClose: 'Жабу',
+    works: 'Біздің жұмыстар', worksNote: 'Біздің жұмыстар · {n} фото — сырғытыңыз, үлкейту үшін басыңыз', galOpen: 'Үлкейту: {c}', galClose: 'Жабу',   // [ДЕМО: проверить носителем]
+    galPrev: 'Алдыңғы фото', galNext: 'Келесі фото',
     years: 'Алты жылдан астам', yearsText: 'Алматыда кестелеп, тігеміз',
     hours: 'Дс–Жс 10:00–19:00', wa: 'WhatsApp', call: 'Қоңырау шалу', gis: '2ГИС',
     demo: 'Демо-нұсқа. Бағалар болжамды, нақты баға — макет келісілгеннен кейін.',
@@ -519,7 +532,7 @@ const T = {
     forP: '{p} үшін', places1: 'орын', places2: 'орын', places5: 'орын', forOne: '1 дана үшін',
     disc: '− {p}% тираж үшін ({m} данадан)', digit: '+ {n} ₸ макетті цифрлау (бір рет)',
     needQty: 'Өлшемдерді немесе санын көрсетіңіз',
-    add: 'Тапсырысқа қосу', save: 'Өзгерістерді сақтау', remove: 'Тапсырыстан жою', tryOn: 'Логотипті өлшеп көру',
+    add: 'Тапсырысқа қосу', save: 'Өзгерістерді сақтау', remove: 'Тапсырыстан жою', tryOn: 'Өз логотипіңізді өлшеп көру',
     cartTitle: 'Сіздің тапсырысыңыз', edit: 'Өзгерту', del: 'Жою', addMore: '+ Бұйым қосу',
     emptyText: 'Мұнда сіз жинаған бұйымдар пайда болады.', toCatalog: 'Бұйымды таңдау',
     total: 'Барлығы болжаммен', askN: '+ {n} поз. — бағасы сұрау бойынша', runAll: 'Барлық тираж: {n} дана',
@@ -532,7 +545,7 @@ const T = {
       hello: 'Сәлеметсіз бе! MOLLY сайтынан өтінім.', name: 'Аты', company: 'Компания', color: 'Түсі', places: 'Орындары',
       noPlaces: 'салусыз', placeLater: 'орнын нақтылаймын', sizes: 'Өлшемдері', qty: 'Саны', price: 'Болжам',
       askPrice: 'бағасын нақтылау', runAll: 'Барлық тираж', date: 'Қай күнге', datePay: 'төлем мен макет — {p} дейін',
-      dateTight: 'мерзім тығыз', logo: 'Логотип/макетті осы чатқа жіберемін.', tried: 'Өлшеп көру макетін суретпен жіберемін.',
+      dateTight: 'мерзім тығыз', logo: 'Логотип/макетті осы чатқа жіберемін.', tried: 'Макет пен логотипті келесі хабарламамен жіберемін.',
       prepay: 'Іске қосу 100% алдын ала төлемнен кейін, нақты баға — макеттен кейін.', total: 'Болжамды сома',
       comment: 'Пікір', source: 'Дереккөз', short: 'Сәлеметсіз бе! MOLLY сайтынан өтінімді файлмен жіберемін.'
     },
@@ -543,6 +556,9 @@ const T = {
       done: 'Дайын', close: 'Жабу', place: 'Орын',
       note: 'Өлшеп көру көрнекілік үшін. Нақты өлшем мен жіп түсі — макетті келіскенде.',
       priv: 'Файл телефоныңызда қалады: ешқайда жіберілмейді және сақталмайды.',
+      share: 'Макетті бөлісу',   // [ДЕМО: проверить носителем] share, hintSrc, hintRights
+      hintSrc: 'Кесте үшін логотиптің бастапқы файлын (AI, PDF, CDR немесе үлкен PNG) WhatsApp-қа жіберіңіз',
+      hintRights: 'Логотипті жүктей отырып, оны пайдалануға құқығыңыз бар екенін растайсыз',
       caption: 'Макет шамамен · MOLLY', file: 'molly-maket.png'
     }
   }
@@ -857,7 +873,6 @@ function renderHome() {
   h += '</div><div class="grid">' + DATA.items.filter(function (it) { return it.cat === catSel; }).map(tileHTML).join('') + '</div>';
   h += '<h2>' + esc(t('howTitle')) + '</h2><ol class="steps">' +
     t('steps').map(function (s) { return '<li><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></li>'; }).join('') + '</ol>';
-  h += galleryHTML();
   h += '<div class="years card"><b>' + esc(t('years')) + '</b>' + esc(t('yearsText')) + '</div>';   // [ДЕМО: подтвердить «Более 6 лет»]
   h += '<div class="contacts card"><p>' + esc(L(c.address)) + '</p><p class="muted">' + esc(L(c.contact)) + ' · <span class="num">' + esc(c.phoneText) +
     '</span> · ' + esc(t('hours')) + '</p><div class="links"><a href="https://instagram.com/' + c.instagram + '" target="_blank" rel="noopener">Instagram @' + c.instagram + '</a>' +
@@ -867,54 +882,83 @@ function renderHome() {
   h += '<p class="demo">' + esc(t('demo')) + '</p>';
   return h;
 }
-/* ════════════════════════════ ГАЛЕРЕЯ «НАШИ РАБОТЫ» ════════════════════════════
- * Отдельный раздел: фото не связаны с позициями каталога, силуэты конструктора и примерки не меняются. */
-let galSel = 'all';
-let galOpenF = '';                   // открытое на весь экран фото (имя f)
-function galleryHTML() {
-  const g = GALLERY;
-  if (!g || !g.items || !g.items.length) return '';
-  if (galSel !== 'all' && !g.cats.some(function (c) { return c.id === galSel; })) galSel = 'all';
-  const chip = function (id, name, n) {
-    return '<button type="button" class="chip" data-act="gal" data-v="' + id + '" aria-pressed="' + (galSel === id) + '">' + esc(name) + ' · ' + n + '</button>';
-  };
-  let h = '<section class="gal" id="works"><h2>' + esc(t('works')) + '</h2><p class="note">' + esc(t('worksNote')) + '</p>' +
-    '<div class="chips" role="group" aria-label="' + esc(t('works')) + '">' + chip('all', t('galAll'), g.items.length);
-  g.cats.forEach(function (c) { h += chip(c.id, L(c), g.items.filter(function (it) { return it.cat === c.id; }).length); });
-  h += '</div><ul class="gphotos">' + g.items.filter(function (it) { return galSel === 'all' || it.cat === galSel; }).map(function (it) {
-    return '<li data-cat="' + it.cat + '"><button type="button" data-act="galOpen" data-v="' + esc(it.f) + '" aria-label="' + esc(t('galOpen', { c: L(it) })) + '">' +
-      '<img src="foto/' + esc(it.f) + '-m.webp" loading="lazy" decoding="async" width="' + it.t + '" height="' + it.t + '" alt="' + esc(L(it)) + '">' +
-      '<span aria-hidden="true">' + esc(L(it)) + '</span></button></li>';
-  }).join('') + '</ul></section>';
-  return h;
+/* ════════════════════════════ ФОТО РАБОТ НА ЭКРАНЕ ИЗДЕЛИЯ ════════════════════════════
+ * Лента фото сверху экрана изделия (какие фото к какому изделию — source/foto/galereya.md) + просмотр на весь экран
+ * с листанием (стрелки, свайп, ← →). Силуэт, цвет и примерка — ниже, как были. */
+let phList = [];                     // фото открытого изделия
+let phIdx = -1;                      // открытое на весь экран фото (номер в phList); -1 — закрыто
+function photosOf(id) {
+  return GALLERY && GALLERY.items ? GALLERY.items.filter(function (x) { return x.for.indexOf(id) >= 0; }) : [];
+}
+function worksHTML(id) {
+  const a = photosOf(id);
+  if (!a.length) return '';
+  return '<section class="works" id="works" aria-label="' + esc(t('works')) + '"><p>' + esc(t('worksNote', { n: a.length })) + '</p><ul class="wstrip">' +
+    a.map(function (it) {
+      return '<li><button type="button" data-act="galOpen" data-v="' + esc(it.f) + '" aria-label="' + esc(t('galOpen', { c: L(it) })) + '">' +
+        '<img src="foto/' + esc(it.f) + '-m.webp" loading="lazy" decoding="async" width="' + it.t + '" height="' + it.t + '" alt="' + esc(L(it)) + '"></button></li>';
+    }).join('') + '</ul></section>';
 }
 function renderPh() {
-  const it = GALLERY.items.filter(function (x) { return x.f === galOpenF; })[0];
+  const it = phList[phIdx];
   if (!it) return;
+  const n = phList.length;
+  const ae = document.activeElement;
+  const keep = ae && ae.closest && ae.closest('#ph') ? ae.getAttribute('data-act') + (ae.dataset.v || '') : '';   // фокус — на ту же кнопку после перерисовки
   document.getElementById('ph').innerHTML = '<button type="button" class="x" data-act="galClose" aria-label="' + esc(t('galClose')) + '">×</button>' +
+    (n > 1 ? '<span class="cnt num">' + (phIdx + 1) + ' / ' + n + '</span>' +
+      '<button type="button" class="nav prev" data-act="galStep" data-v="-1" aria-label="' + esc(t('galPrev')) + '">‹</button>' +
+      '<button type="button" class="nav next" data-act="galStep" data-v="1" aria-label="' + esc(t('galNext')) + '">›</button>' : '') +
     '<div class="in"><img src="foto/' + esc(it.f) + '.webp" decoding="async" width="' + it.w + '" height="' + it.h + '" alt="' + esc(L(it)) + '">' +
     '<p id="ph-cap">' + esc(L(it)) + '</p></div>';
+  if (keep) {
+    const b = [].slice.call(document.querySelectorAll('#ph [data-act]')).filter(function (x) { return x.getAttribute('data-act') + (x.dataset.v || '') === keep; })[0];
+    if (b) b.focus();
+  }
 }
 function openPh(f) {
-  galOpenF = f;
+  phList = photosOf(cur ? cur.id : '');
+  phIdx = phList.map(function (x) { return x.f; }).indexOf(f);
+  if (phIdx < 0) return;
   renderPh();
   const d = document.getElementById('ph');
-  d.dataset.last = f;
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+function stepPh(k) {
+  if (phIdx < 0 || phList.length < 2) return;
+  phIdx = (phIdx + k + phList.length) % phList.length;
+  renderPh();
 }
 function closePh() {
   const d = document.getElementById('ph');
   if (d.close) d.close(); else d.removeAttribute('open');
 }
-document.getElementById('ph').addEventListener('click', function (e) {
-  // Нажатие на фон (вне фото, подписи и крестика) — закрыть
-  if (e.target === e.currentTarget || e.target.classList.contains('in')) closePh();
-});
-document.getElementById('ph').addEventListener('close', function () {
-  galOpenF = '';
-  const b = document.querySelector('[data-act="galOpen"][data-v="' + (document.getElementById('ph').dataset.last || '') + '"]');
-  if (b) b.focus();
-});
+(function () {
+  const d = document.getElementById('ph');
+  d.addEventListener('click', function (e) {
+    // Нажатие на фон (вне фото, подписи, стрелок и крестика) — закрыть
+    if (e.target === e.currentTarget || e.target.classList.contains('in')) closePh();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (phIdx < 0) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepPh(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepPh(1); }
+  });
+  let x0 = null;
+  d.addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  d.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 40) stepPh(dx < 0 ? 1 : -1);
+  });
+  d.addEventListener('close', function () {
+    const f = phList[phIdx] ? phList[phIdx].f : '';
+    phIdx = -1;
+    const b = document.querySelector('[data-act="galOpen"][data-v="' + f + '"]');
+    if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  });
+})();
 /* ════════════════════════════ КОНСТРУКТОР ПОЗИЦИИ ════════════════════════════ */
 let cur = null;                      // собираемая позиция (только память); cur.edit — номер в корзине
 let curView = 'front';
@@ -972,19 +1016,23 @@ function renderItem() {
   const inc = includesText(it);
   h += '<div class="item-h"><h1>' + esc(L(it)) + '</h1><p>' + (it.ask ? '<b>' + esc(t('ask')) + '</b>' : '<b class="num">' + esc(fromP(it.price)) + ' ' + esc(t('perPcs')) + '</b>') +
     (inc ? ' · ' + esc(it.includesText ? inc : t('included') + inc) : '') + '</p></div>';
+  h += worksHTML(it.id);
   h += '<div class="stage card"><div id="stage">' + stageSVG() + '</div>';
   if (SHAPES[it.shape].back) {
     h += '<div class="views" role="group">' + ['front', 'back'].map(function (v) {
       return '<button type="button" data-act="view" data-v="' + v + '" aria-pressed="' + (curView === v) + '">' + esc(v === 'front' ? t('front') : t('backView')) + '</button>';
     }).join('') + '</div>';
   }
-  h += '<button type="button" class="btn stitch" data-act="tryon">' + esc(t('tryOn')) + '</button></div>';
+  // Цвет — прямо под силуэтом, рядом кнопка примерки (тот же цвет и место, что в примерке)
   if (!svc) {
-    h += '<section class="sec"><h3><em>' + (++n) + '</em>' + esc(t('color')) + '</h3><div class="sw" role="group" aria-label="' + esc(t('color')) + '">' +
+    h += '<div class="swl"><b id="sw-h">' + esc(t('color')) + '</b><div class="sw" role="group" aria-labelledby="sw-h">' +
       colorsOf(it).map(function (id) {
         const c = colorById[id];
         return '<button type="button" data-act="color" data-v="' + id + '" aria-pressed="' + (cur.color === id) + '" style="background:' + c.hex + '" aria-label="' + esc(L(c)) + '" title="' + esc(L(c)) + '"></button>';
-      }).join('') + '</div><div class="sw-name">' + esc(L(colorById[cur.color])) + '</div></section>';
+      }).join('') + '</div><div class="sw-name">' + esc(L(colorById[cur.color])) + '</div></div>';
+  }
+  h += '<button type="button" class="btn stitch" data-act="tryon">' + esc(t('tryOn')) + '</button></div>';
+  if (!svc) {
     h += '<section class="sec"><h3><em>' + (++n) + '</em>' + esc(t('places')) + '</h3><ul class="places">' + placesOf(it).map(function (p) {
       const on = cur.places.indexOf(p.id) >= 0;
       const tag = (it.includes || []).indexOf(p.id) >= 0 ? '<span class="inc">' + esc(t('inPrice')) + '</span>' : (it.ask ? '' : '<span class="add num">+' + money(p.add) + NBSP + '₸</span>');
@@ -1110,14 +1158,16 @@ function renderTry() {
   h += '<div class="stage card" id="try-stage">' + trySVG() + '</div>';
   h += '<div class="file"><span class="btn stitch wide">' + esc(logo ? tr.replace : tr.upload) + '</span>' +
     '<input type="file" id="try-file" accept="image/png,image/jpeg,image/svg+xml,image/webp,.png,.jpg,.jpeg,.svg,.webp,.heic,.heif" aria-label="' + esc(tr.upload) + '"></div>' +
-    '<div class="fmt">' + esc(tr.fmt) + '</div>';
+    '<div class="fmt">' + esc(tr.fmt) + '</div>' +
+    '<p class="tip">' + esc(tr.hintSrc) + '</p><p class="tip">' + esc(tr.hintRights) + '</p>';
   if (trySt.msg) h += '<div class="msg" role="alert">' + esc(tr[trySt.msg]) + '</div>';
   if (logo) {
     h += '<label class="row"><input type="checkbox" data-in="tryBg"' + (trySt.bg ? ' checked' : '') + '>' + esc(tr.bg) + '</label>' +
       '<label class="row">' + esc(tr.scale) + '<input type="range" min="30" max="100" step="5" data-in="tryScale" value="' + Math.round(trySt.scale * 100) + '"></label>';
   }
   h += '<p class="note">' + esc(tr.note) + '</p><p class="note">' + esc(tr.priv) + '</p>';
-  h += '<div class="btns"><button type="button" class="btn sec" data-act="trySave">' + esc(tr.save) + '</button>' +
+  const sh = canShareFiles();   // умеет делиться файлом — «Поделиться макетом» (телефон предложит WhatsApp), иначе — «Сохранить макет»
+  h += '<div class="btns"><button type="button" class="btn sec" data-act="trySave" data-mode="' + (sh ? 'share' : 'save') + '">' + esc(sh ? tr.share : tr.save) + '</button>' +
     '<button type="button" class="btn pri" data-act="tryClose">' + esc(tr.done) + '</button></div></div>';
   document.getElementById('try').innerHTML = h;
 }
@@ -1192,7 +1242,11 @@ function onLogoFile(file) {
 function loadImg(src) {
   return new Promise(function (res, rej) { const i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = src; });
 }
-// «Сохранить макет»: PNG 1080×1350 с подписью → Web Share с файлом, иначе скачивание
+// Может ли браузер поделиться PNG-файлом (Web Share Level 2)
+function canShareFiles() {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'molly-maket.png', { type: 'image/png' })] })); } catch (e) { return false; }
+}
+// «Поделиться макетом» / «Сохранить макет»: PNG 1080×1350 с подписью → Web Share с файлом, иначе скачивание
 async function saveMockup() {
   const it = byId[cur.id];
   const p = tryPlace();
@@ -1352,11 +1406,11 @@ function renderBar(r) {
 
 /* ════════════════════════════ СОБЫТИЯ ════════════════════════════ */
 const ACTS = {
-  lang: function (b) { setLang(b.dataset.v); render(true); if (galOpenF) renderPh(); },
+  lang: function (b) { setLang(b.dataset.v); render(true); if (phIdx >= 0) renderPh(); },
   cat: function (b) { catSel = b.dataset.v; render(true); },
-  gal: function (b) { galSel = b.dataset.v; render(true); },
   galOpen: function (b) { openPh(b.dataset.v); },
   galClose: function () { closePh(); },
+  galStep: function (b) { stepPh(+b.dataset.v); },
   color: function (b) { cur.color = b.dataset.v; render(true); },
   view: function (b) { curView = b.dataset.v; render(true); },
   place: function (b) {

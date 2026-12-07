@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const CACHE_VERSION = '2d17d98c15';
+const CACHE_VERSION = '68a2851990';
 const CACHE_PREFIX = 'molly-';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const PAGE = './';
